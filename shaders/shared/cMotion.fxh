@@ -11,19 +11,8 @@
 
     float3 CMotion_GetPyramids(sampler2D SampleSource, float2 Tex)
     {
-        float3 ColorL = tex2Dlod(SampleSource, CMath_PadFloat2(Tex)).rgb;
-        float3 ColorP = CColor_EncodeLogC(ColorL) / CColor_EncodeLogC(1.0);
-
-        float ColorSumP = dot(ColorP, 1.0);
-        float3 ColorRatioP = abs(ColorSumP) > 0.0 ? ColorP / ColorSumP : 1.0 / 3.0;
-        float MaxColorRatioP = max(ColorRatioP.r, max(ColorRatioP.g, ColorRatioP.b));
-        float MaxColorP = max(ColorP.r, max(ColorP.g, ColorP.b));
-
-        float3 Output = 0.0;
-        Output.xy = (ColorSumP > 0.0) ? ColorRatioP.xy / MaxColorRatioP : 1.0;
-        Output.z = MaxColorP;
-
-        return Output;
+        float3 Color = tex2Dlod(SampleSource, CMath_PadFloat2(Tex)).rgb;
+        return sqrt(Color);
     }
 
     float2 CMotion_GetSparsePyramidUpsample(float2 HPos, float2 Tex, float2 PixelSize, sampler2D SampleSource)
@@ -90,6 +79,12 @@
             : 1.0;
 
         return S;
+    }
+
+    float CMotion_GetPlane(sampler2D SamplePlane, float2 Tex)
+    {
+        float3 PlaneRGB = tex2Dlod(SamplePlane, CMath_PadFloat2(Tex));
+        return CColor_SRGBtoYUV444(PlaneRGB, false);
     }
 
     float2 CMotion_GetLucasKanade(
@@ -163,31 +158,31 @@
         // This unrolled version samples and assigns to the Cache array.
         // The four corners of the 5x5 grid are skipped in the original code,
         // so they are not included in this rewrite.
-        Cache[1] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(-1, -2) * PixelSize))).xyz;
-        Cache[2] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(0, -2) * PixelSize))).xyz;
-        Cache[3] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(1, -2) * PixelSize))).xyz;
+        Cache[1] = CMotion_GetPlane(SampleT, MainTex + (float2(-1, -2) * PixelSize)).xyz;
+        Cache[2] = CMotion_GetPlane(SampleT, MainTex + (float2( 0, -2) * PixelSize)).xyz;
+        Cache[3] = CMotion_GetPlane(SampleT, MainTex + (float2( 1, -2) * PixelSize)).xyz;
 
-        Cache[5] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(-2, -1) * PixelSize))).xyz;
-        Cache[6] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(-1, -1) * PixelSize))).xyz;
-        Cache[7] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(0, -1) * PixelSize))).xyz;
-        Cache[8] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(1, -1) * PixelSize))).xyz;
-        Cache[9] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(2, -1) * PixelSize))).xyz;
+        Cache[5] = CMotion_GetPlane(SampleT, MainTex + (float2(-2, -1) * PixelSize)).xyz;
+        Cache[6] = CMotion_GetPlane(SampleT, MainTex + (float2(-1, -1) * PixelSize)).xyz;
+        Cache[7] = CMotion_GetPlane(SampleT, MainTex + (float2( 0, -1) * PixelSize)).xyz;
+        Cache[8] = CMotion_GetPlane(SampleT, MainTex + (float2( 1, -1) * PixelSize)).xyz;
+        Cache[9] = CMotion_GetPlane(SampleT, MainTex + (float2( 2, -1) * PixelSize)).xyz;
 
-        Cache[10] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(-2, 0) * PixelSize))).xyz;
-        Cache[11] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(-1, 0) * PixelSize))).xyz;
-        Cache[12] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(0, 0) * PixelSize))).xyz;
-        Cache[13] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(1, 0) * PixelSize))).xyz;
-        Cache[14] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(2, 0) * PixelSize))).xyz;
+        Cache[10] = CMotion_GetPlane(SampleT, MainTex + (float2(-2, 0) * PixelSize)).xyz;
+        Cache[11] = CMotion_GetPlane(SampleT, MainTex + (float2(-1, 0) * PixelSize)).xyz;
+        Cache[12] = CMotion_GetPlane(SampleT, MainTex + (float2( 0, 0) * PixelSize)).xyz;
+        Cache[13] = CMotion_GetPlane(SampleT, MainTex + (float2( 1, 0) * PixelSize)).xyz;
+        Cache[14] = CMotion_GetPlane(SampleT, MainTex + (float2( 2, 0) * PixelSize)).xyz;
 
-        Cache[15] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(-2, 1) * PixelSize))).xyz;
-        Cache[16] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(-1, 1) * PixelSize))).xyz;
-        Cache[17] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(0, 1) * PixelSize))).xyz;
-        Cache[18] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(1, 1) * PixelSize))).xyz;
-        Cache[19] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(2, 1) * PixelSize))).xyz;
+        Cache[15] = CMotion_GetPlane(SampleT, MainTex + (float2(-2, 1) * PixelSize)).xyz;
+        Cache[16] = CMotion_GetPlane(SampleT, MainTex + (float2(-1, 1) * PixelSize)).xyz;
+        Cache[17] = CMotion_GetPlane(SampleT, MainTex + (float2( 0, 1) * PixelSize)).xyz;
+        Cache[18] = CMotion_GetPlane(SampleT, MainTex + (float2( 1, 1) * PixelSize)).xyz;
+        Cache[19] = CMotion_GetPlane(SampleT, MainTex + (float2( 2, 1) * PixelSize)).xyz;
 
-        Cache[21] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(-1, 2) * PixelSize))).xyz;
-        Cache[22] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(0, 2) * PixelSize))).xyz;
-        Cache[23] = tex2Dlod(SampleT, CMath_PadFloat2(MainTex + (float2(1, 2) * PixelSize))).xyz;
+        Cache[21] = CMotion_GetPlane(SampleT, MainTex + (float2(-1, 2) * PixelSize)).xyz;
+        Cache[22] = CMotion_GetPlane(SampleT, MainTex + (float2( 0, 2) * PixelSize)).xyz;
+        Cache[23] = CMotion_GetPlane(SampleT, MainTex + (float2( 1, 2) * PixelSize)).xyz;
 
         // Initialize variables
         float3 A = 0.0;
@@ -196,7 +191,7 @@
 
         // Get center textures (this is for the spatial weighting)
         float3 T_C = Cache[CMath_Get1DIndexFrom2D(int2(2, 2), CacheWidth)];
-        float3 I_C = tex2Dlod(SampleI, CMath_PadFloat2(WarpTex)).xyz;
+        float3 I_C = CMotion_GetPlane(SampleI, WarpTex).xyz;
 
         // Get center magnitudes
         float TT_II = dot(T_C, T_C) + dot(I_C, I_C);
@@ -216,7 +211,7 @@
             bool CenterFetch = (P[i].x == 0) && (P[i].y == 0);
             float3 I = CenterFetch
                 ? I_C
-                : tex2Dlod(SampleI, CMath_PadFloat2(UV)).xyz;
+                : CMotion_GetPlane(SampleI, UV).xyz;
 
             // Calculate bilateral weighting
             float Weight = CenterFetch

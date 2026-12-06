@@ -228,11 +228,6 @@
     CMATH_MAX_MIN_MED(float3, 3)
     CMATH_MAX_MIN_MED(float4, 4)
 
-    float CMath_Med3_FLT1(float x, float y, float z)
-    {
-        return max(min(x, y), min(max(x, y), z));
-    }
-
     float4 CMath_Med9_FLT4(
         float4 X0, float4 X1, float4 X2,
         float4 X3, float4 X4, float4 X5,
