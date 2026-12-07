@@ -81,9 +81,9 @@
         return S;
     }
 
-    float CMotion_GetPlane(sampler2D SamplePlane, float2 Tex)
+    float3 CMotion_GetPlane(sampler2D SamplePlane, float2 Tex)
     {
-        float3 PlaneRGB = tex2Dlod(SamplePlane, CMath_PadFloat2(Tex));
+        float3 PlaneRGB = tex2Dlod(SamplePlane, CMath_PadFloat2(Tex)).rgb;
         return CColor_SRGBtoYUV444(PlaneRGB, false);
     }
 
